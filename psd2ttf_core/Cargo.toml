@@ -1,0 +1,25 @@
+[package]
+name = "psd2ttf_core"
+version = "0.1.0"
+edition = "2024"
+description = "psd2ttf core crate"
+authors = ["minumarapid"]
+license = "Apache-2.0"
+repository = "https://github.com/minumarapid/psd2ttf"
+include = ["/Cargo.toml", "../LICENSE", "../README.md", "/src/**"]
+
+[dependencies]
+psd = "0.3.5"
+chrono = "0.4.41"
+kurbo = "0.13.0"
+wasm-bindgen = { version = "0.2.100", optional = true }
+write-fonts = "0.48.1"
+image = "0.25.10"
+encoding_rs = "0.8.35"
+rstest = "0.26.1"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+wasm = ["wasm-bindgen"]
