@@ -136,14 +136,6 @@ pub fn generate_ttf_js(ase_bytes: &[u8], args: Params) -> Result<Vec<u8>, JsValu
     generate_ttf(ase_bytes, args).map_err(|x| x.into())
 }
 
-pub fn get_color_marker(c: [u8;4]) -> bool {
-    if c[0] > 200 || c[1] < 60 || c[2] < 60 {
-        true
-    } else {
-        false
-    }
-}
-
 enum BaseCodePoint {
     Utf8(u32),
     EucJP(u32)
