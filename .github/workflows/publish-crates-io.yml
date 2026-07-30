@@ -2,6 +2,10 @@ name: Publish crates.io
 
 on:
   workflow_dispatch:
+  
+  push:
+    tags:
+      - 'cli@*.*.*'
 
 jobs:
   publish:

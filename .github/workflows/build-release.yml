@@ -3,6 +3,10 @@ name: Build Release
 on:
   workflow_dispatch:
 
+  push:
+    tags:
+      - 'cli@*.*.*'
+
 jobs:
   build:
     name: Build
