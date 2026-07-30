@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "psd2ttf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "psd2ttf_core",
@@ -1000,7 +1000,7 @@ dependencies = [
 
 [[package]]
 name = "psd2ttf_core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "encoding_rs",

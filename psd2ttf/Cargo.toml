@@ -1,6 +1,6 @@
 [package]
 name = "psd2ttf"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "A Command-line tool for creating pixel fonts from PSD File"
 authors = ["minumarapid"]
@@ -16,5 +16,5 @@ name = "psd2ttf"
 path = "src/main.rs"
 
 [dependencies]
-psd2ttf_core = { version = "0.1.0", path = "../psd2ttf_core" }
+psd2ttf_core = { version = "0.2.0", path = "../psd2ttf_core" }
 clap = { version = "4.5.40", features = ["derive"] }
