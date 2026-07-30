@@ -44,8 +44,6 @@ pub struct Params {
     pub font_weight: Option<u16>,
     pub glyph_width: Option<u32>,
     pub glyph_height: Option<u32>,
-    pub trim: Option<bool>,
-    pub trim_pad: Option<u32>,
     pub line_gap: Option<u8>,
     pub spacing: Option<u32>,
     pub baseline: Option<i16>,
@@ -65,8 +63,6 @@ impl Params {
         font_weight: Option<u16>,
         glyph_width: Option<u32>,
         glyph_height: Option<u32>,
-        trim: Option<bool>,
-        trim_pad: Option<u32>,
         line_gap: Option<u8>,
         spacing: Option<u32>,
         baseline: Option<i16>,
@@ -82,8 +78,6 @@ impl Params {
             font_weight,
             glyph_width,
             glyph_height,
-            trim,
-            trim_pad,
             line_gap,
             spacing,
             baseline,
@@ -226,6 +220,8 @@ pub fn generate_ttf(psd_bytes: &[u8], args: Params) -> Result<Vec<u8>, Error> {
     cmap_entries.insert(0x0020, 2); // space
     glyph_count += 3;
 
+    let mut is_trim = false;
+
     for layer in psd.layers() {
         let layer_rgba = layer.rgba();
         let image = RgbaImage::from_raw(width, height, layer_rgba.to_vec())
@@ -274,11 +270,21 @@ pub fn generate_ttf(psd_bytes: &[u8], args: Params) -> Result<Vec<u8>, Error> {
                 let y0 = row * glyph_height;
 
                 let mut bitmap = vec![0.0f64; (glyph_width * glyph_height) as usize];
-                for y in 0..glyph_height {
-                    for x in 0..glyph_width {
-                        let px = x0 + x;
+                let mut marker_cutoff_x: Option<u32> = None;
+                for x in 0..glyph_width {
+                    let px = x0 + x;
+                    if px >= width{
+                        break;
+                    }
+                    let pixel = image.get_pixel(px, y0);
+                    if pixel[0] > 200 && pixel[1] < 60 && pixel[2] < 60 && pixel[3] > 200 {
+                        marker_cutoff_x = Some(x);
+                        is_trim = true;
+                        break;
+                    }
+                    for y in 0..glyph_height {
                         let py = y0 + y;
-                        if px >= width || py >= height {
+                        if py >= height {
                             continue;
                         }
                         let pixel = image.get_pixel(px, py);
@@ -352,39 +358,8 @@ pub fn generate_ttf(psd_bytes: &[u8], args: Params) -> Result<Vec<u8>, Error> {
                     max_contour_count
                 };
 
-                let mut min_x = glyph_width;
-                let mut max_x = 0;
-                for y in 0..glyph_height {
-                    for x in 0..glyph_width {
-                        let px = x0 + x;
-                        let py = y0 + y;
-                        if px >= width || py >= height {
-                            continue;
-                        }
-                        let pixel = image.get_pixel(px, py);
-                        if pixel[3] != 0 {
-                            if x < min_x {
-                                min_x = x;
-                            }
-                            if x > max_x {
-                                max_x = x;
-                            }
-                        }
-                    }
-                }
-
-                if args.trim.unwrap_or(true) {
-                    let trimmed_width = if min_x > max_x {
-                        0
-                    } else {
-                        max_x - min_x + 1 + args.trim_pad.unwrap_or(1)
-                    };
-                    let scaled_width =
-                        ((trimmed_width as f64) * (size / glyph_width) as f64).round() as u32;
-                    glyph_metrics.push((scaled_width * SCALE, 0));
-                } else {
-                    glyph_metrics.push((glyph_width * SCALE, min_x * SCALE));
-                }
+                let advance_width = marker_cutoff_x.unwrap_or(glyph_width);
+                glyph_metrics.push((advance_width * SCALE, 0));
             }
         }
     }
@@ -662,7 +637,7 @@ pub fn generate_ttf(psd_bytes: &[u8], args: Params) -> Result<Vec<u8>, Error> {
     let mut post = Post::new_v2(glyph_name_refs);
     post.underline_position = FWord::new(args.underline_position.unwrap_or(0) * SCALE as i16);
     post.underline_thickness = FWord::new(args.underline_thickness.unwrap_or(1) * SCALE as i16);
-    post.is_fixed_pitch = if args.trim.unwrap_or(false) { 0 } else { 1 };
+    post.is_fixed_pitch = if is_trim { 0 } else { 1 };
     builder
         .add_table(&post)
         .map_err(|e| Error::new(e.to_string()))?;
