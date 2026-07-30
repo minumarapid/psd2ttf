@@ -57,4 +57,5 @@ jobs:
           uses: softprops/action-gh-release@v2
           with:
             files: ${{ matrix.asset_name }}
+            tag_name: ${{ github.event.inputs.tag || github.ref_name }}
             generate_release_notes: true
