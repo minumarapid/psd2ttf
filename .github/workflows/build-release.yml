@@ -2,6 +2,10 @@ name: Build Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build'
+        required: true
 
   push:
     tags:
@@ -9,26 +13,48 @@ on:
 
 jobs:
   build:
-    name: Build
+    name: Build CLI on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: psd2ttf-linux
+            asset_name: psd2ttf-linux-amd64
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact_name: psd2ttf-mac
+            asset_name: psd2ttf-darwin-amd64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: psd2ttf.exe
+            asset_name: psd2ttf-windows-amd64.exe
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Rust
-        uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
-          override: true
-      - name: Build release
-        run: cargo build --release --manifest-path psd2ttf/Cargo.toml
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: psd2ttf-${{ matrix.os }}
-          path: |
-            psd2ttf/target/release/psd2ttf*
-            !**/*.d
-            !**/*.rlib
-            !**/*.dSYM/**
+        - name: Checkout code
+          uses: actions/checkout@v6
+          with:
+            ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+        - name: Set up Rust
+          uses: dtolnay/rust-toolchain@stable
+          with:
+            targets: ${{ matrix.target }}
+
+        - name: Build CLI
+          run: cargo build --release -p psd2ttf --target ${{ matrix.target }}
+
+        - name: Rename Binary (Linux/Mac)
+          if: matrix.os != 'windows-latest'
+          run: mv target/${{ matrix.target }}/release/psd2ttf ${{ matrix.asset_name }}
+
+        - name: Rename Binary (Windows)
+          if: matrix.os == 'windows-latest'
+          run: move target\${{ matrix.target }}\release\psd2ttf.exe ${{ matrix.asset_name }}
+
+        - name: Upload Release Asset
+          uses: softprops/action-gh-release@v2
+          with:
+            files: ${{ matrix.asset_name }}
+            generate_release_notes: true
