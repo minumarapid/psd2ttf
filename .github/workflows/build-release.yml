@@ -11,6 +11,9 @@ on:
     tags:
       - 'cli@*.*.*'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build CLI on ${{ matrix.os }}
